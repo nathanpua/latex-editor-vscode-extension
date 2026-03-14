@@ -1,0 +1,90 @@
+{
+  "name": "latex-live-preview",
+  "displayName": "LaTeX Live Preview",
+  "description": "Live PDF preview for LaTeX files with auto-recompile on save",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:latex",
+    "workspaceContains:**/*.tex"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "latex-preview.openPreview",
+        "title": "LaTeX: Open Preview",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "latex-preview.openPreview",
+          "when": "resourceExtname == .tex",
+          "group": "navigation"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "latex",
+        "extensions": [
+          ".tex",
+          ".sty",
+          ".cls"
+        ],
+        "aliases": [
+          "LaTeX",
+          "latex"
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "LaTeX Live Preview",
+      "properties": {
+        "latexPreview.pdflatexPath": {
+          "type": "string",
+          "default": "pdflatex",
+          "description": "Path to the pdflatex executable"
+        },
+        "latexPreview.compileOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically recompile on file save"
+        },
+        "latexPreview.outputDir": {
+          "type": "string",
+          "default": "",
+          "description": "Output directory for compilation artifacts (default: system temp)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build:ext && npm run build:web",
+    "build:ext": "node esbuild.js --production",
+    "build:web": "cd webview && npm run build",
+    "build:all": "npm run build:ext && npm run build:web",
+    "watch:ext": "node esbuild.js --watch",
+    "watch:web": "cd webview && npm run watch",
+    "watch": "concurrently \"npm run watch:ext\" \"npm run watch:web\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --ext ts",
+    "package": "npm run build:all && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-cli": "^0.0.9",
+    "@vscode/test-electron": "^2.3.9",
+    "@vscode/vsce": "^3.7.1",
+    "esbuild": "^0.20.2",
+    "typescript": "^5.4.5"
+  }
+}
