@@ -30,6 +30,51 @@ npm run build:all
 # Press F5 in VS Code to launch Extension Development Host
 ```
 
+## Packaging & Installation
+
+### Package the Extension
+
+To create a `.vsix` extension package:
+
+```bash
+npm run package
+```
+
+This builds both the extension and webview, then creates `latex-live-preview-0.0.1.vsix` in the project root.
+
+### Install in VS Code
+
+1. Open VS Code
+2. Go to **Extensions** (Cmd+Shift+X)
+3. Click the `...` menu in the top-right of the Extensions panel
+4. Select **Install from VSIX...**
+5. Choose the generated `.vsix` file
+
+Or via command line:
+
+```bash
+code --install-extension latex-live-preview-0.0.1.vsix
+```
+
+### Install in Other IDEs
+
+**Cursor:**
+```bash
+cursor --install-extension latex-live-preview-0.0.1.vsix
+```
+
+**VSCodium:**
+```bash
+codium --install-extension latex-live-preview-0.0.1.vsix
+```
+
+**Windsurf:**
+```bash
+windsurf --install-extension latex-live-preview-0.0.1.vsix
+```
+
+After installation, reload your IDE and open a `.tex` file to use the extension.
+
 ## License
 
 MIT
