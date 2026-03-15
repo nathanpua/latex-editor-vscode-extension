@@ -1,6 +1,6 @@
 # LaTeX Live Preview
 
-A VS Code extension that provides a live PDF preview panel for LaTeX files so i dont have to use overleaf anymore😃
+A VS Code extension that provides a live PDF preview panel for LaTeX files so i dont have to use overleaf anymore😃. Developed with claude code and GLM 5.
 
 ## Requirements
 

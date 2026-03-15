@@ -1,12 +1,19 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+
+interface VsCodeApi {
+    postMessage: (message: unknown) => void;
+    getState: () => unknown;
+    setState: (state: unknown) => void;
+}
 
 interface PdfViewerProps {
     pdfUri: string;
     onRecompile: () => void;
+    vscode: VsCodeApi;
 }
 
-export function PdfViewer({ pdfUri, onRecompile }: PdfViewerProps) {
+export function PdfViewer({ pdfUri, onRecompile, vscode }: PdfViewerProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -84,6 +91,10 @@ export function PdfViewer({ pdfUri, onRecompile }: PdfViewerProps) {
     const zoomIn = () => setScale(Math.min(scale + 0.25, 3));
     const zoomOut = () => setScale(Math.max(scale - 0.25, 0.5));
 
+    const handleOpenExternally = () => {
+        vscode.postMessage({ type: 'open-external' });
+    };
+
     if (error) {
         return <div className="pdf-error">{error}</div>;
     }
@@ -102,6 +113,7 @@ export function PdfViewer({ pdfUri, onRecompile }: PdfViewerProps) {
                 <span>{Math.round(scale * 100)}%</span>
                 <button onClick={zoomIn} disabled={scale >= 3}>+</button>
                 <button onClick={onRecompile}>Recompile</button>
+                <button onClick={handleOpenExternally}>Open Externally</button>
             </div>
             <div className="pdf-canvas-container">
                 <canvas ref={canvasRef}></canvas>

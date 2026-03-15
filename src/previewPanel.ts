@@ -1,3 +1,4 @@
+import * as child_process from 'child_process';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LaTeXCompiler } from './compiler';
@@ -12,6 +13,7 @@ export class PreviewPanel {
     private readonly compiler: LaTeXCompiler;
     private disposables: vscode.Disposable[] = [];
     private isCompiling: boolean = false;
+    private lastPdfPath: string | null = null;
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -36,6 +38,9 @@ export class PreviewPanel {
                         break;
                     case 'request-recompile':
                         this.compile();
+                        break;
+                    case 'open-external':
+                        await this.handleOpenExternal();
                         break;
                 }
             },
@@ -102,14 +107,17 @@ export class PreviewPanel {
             const result = await this.compiler.compile(this.document.fileName);
 
             if (result.success && result.pdfPath) {
+                this.lastPdfPath = result.pdfPath;
                 const pdfUri = this.panel.webview.asWebviewUri(
                     vscode.Uri.file(result.pdfPath)
                 );
+                console.log('Sending pdfUri to webview:', pdfUri.toString());
                 this.panel.webview.postMessage({
                     type: 'pdf-ready',
                     pdfUri: pdfUri.toString()
                 });
             } else {
+                this.lastPdfPath = null;
                 this.panel.webview.postMessage({
                     type: 'compile-error',
                     errors: result.errors,
@@ -155,7 +163,7 @@ export class PreviewPanel {
       script-src 'nonce-${nonce}' 'wasm-unsafe-eval' 'module';
       style-src ${webview.cspSource} 'unsafe-inline';
       img-src ${webview.cspSource} data: blob:;
-      connect-src ${webview.cspSource};
+      connect-src ${webview.cspSource} blob:;
       worker-src blob:;
       font-src ${webview.cspSource};
     ">
@@ -170,6 +178,56 @@ export class PreviewPanel {
   <script type="module" nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
+    }
+
+    private async handleOpenExternal() {
+        if (!this.lastPdfPath) {
+            vscode.window.showErrorMessage('No PDF available to open');
+            return;
+        }
+
+        // Method 1: Try vscode.env.openExternal
+        try {
+            const pdfUri = vscode.Uri.file(this.lastPdfPath);
+            const opened = await vscode.env.openExternal(pdfUri);
+            if (opened) {
+                return;
+            }
+        } catch (e) {
+            // Fall through to method 2
+        }
+
+        // Method 2: Use system command as fallback
+        try {
+            const platform = process.platform;
+            let command: string;
+
+            if (platform === 'darwin') {
+                command = `open "${this.lastPdfPath}"`;
+            } else if (platform === 'win32') {
+                command = `start "" "${this.lastPdfPath}"`;
+            } else {
+                command = `xdg-open "${this.lastPdfPath}"`;
+            }
+
+            await new Promise<void>((resolve, reject) => {
+                child_process.exec(command, (error) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        } catch (error) {
+            // Method 3: Open in VS Code's built-in viewer as last resort
+            try {
+                const pdfUri = vscode.Uri.file(this.lastPdfPath);
+                await vscode.commands.executeCommand('vscode.open', pdfUri);
+            } catch (finalError) {
+                vscode.window.showErrorMessage(`Failed to open PDF: ${error}`);
+            }
+        }
     }
 
     private dispose() {

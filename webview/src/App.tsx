@@ -88,7 +88,7 @@ export default function App() {
     }
 
     if (pdfUri) {
-        return <PdfViewer pdfUri={pdfUri} onRecompile={handleRecompile} />;
+        return <PdfViewer pdfUri={pdfUri} onRecompile={handleRecompile} vscode={vscode} />;
     }
 
     return (
